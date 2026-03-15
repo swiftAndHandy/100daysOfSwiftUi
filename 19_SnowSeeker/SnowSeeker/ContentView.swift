@@ -7,9 +7,15 @@
 
 import SwiftUI
 
+enum SortType {
+    case `default`, alphabetical, country
+}
+
 struct ContentView: View {
     @State private var searchText: String = ""
     @State private var favorites = Favorites()
+    @State private var sortType = SortType.default
+    @State private var showingSortOptions = false
     
     let resorts: [Resort] = Bundle.main.decode("resorts.json")
     
@@ -21,9 +27,20 @@ struct ContentView: View {
         }
     }
     
+    var sortedResorts: [Resort] {
+        switch sortType {
+        case .default:
+            return filteredResorts
+        case .alphabetical:
+            return filteredResorts.sorted { $0.name < $1.name }
+        case .country:
+            return filteredResorts.sorted { $0.country < $1.country }
+        }
+    }
+    
     var body: some View {
         NavigationSplitView {
-            List(filteredResorts) { resort in
+            List(sortedResorts) { resort in
                 NavigationLink(value: resort) {
                     HStack {
                         Image(resort.country)
@@ -59,6 +76,16 @@ struct ContentView: View {
                 ResortView(resort: resort)
             }
             .searchable(text: $searchText, prompt: "Search for a resort")
+            .toolbar {
+                Button("Change sort order", systemImage: "arrow.up.arrow.down") {
+                    showingSortOptions = true
+                }
+            }
+            .confirmationDialog("Sort order", isPresented: $showingSortOptions) {
+                Button("Default") { sortType = .default }
+                Button("Alphabetical") { sortType = .alphabetical }
+                Button("Country") { sortType = .country }
+            }
         } detail: {
             WelcomeView()
         }
