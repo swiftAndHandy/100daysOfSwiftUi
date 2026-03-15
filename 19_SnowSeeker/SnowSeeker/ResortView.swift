@@ -12,6 +12,10 @@ struct ResortView: View {
     
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
+    @Environment(Favorites.self) var favorites
+    
+    @State private var selectedFacility: Facility?
+    @State private var showingFacility = false
     
     var body: some View {
         ScrollView {
@@ -31,6 +35,7 @@ struct ResortView: View {
                 }
                 .padding(.vertical)
                 .background(.primary.opacity(0.1))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 
                 Group {
                     Text(resort.description)
@@ -40,22 +45,44 @@ struct ResortView: View {
                         .font(.headline)
                         .padding(.vertical, 4)
                     
-                    Text(resort.facilities, format: .list(type: .and))
-                        .padding(.vertical)
                     
-                    //                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 120))]) {
-                    //                        ForEach(resort.facilities, id: \.self) { facility in
-                    //                            FacilityView(facility: facility)
-                    //                        }
-                    //                    }
+                    HStack {
+                        ForEach(resort.facilityTypes) { facility in
+                            Button {
+                                selectedFacility = facility
+                                showingFacility = true
+                            } label: {
+                                facility.icon
+                                    .font(.title)
+                            }
+                        }
+                    }
+                    .padding(.vertical)
+
                 }
                 .padding(.horizontal)
+                
+                Button(favorites.contains(resort) ? "Remove from Favorites" : "Add to Favorites") {
+                    if favorites.contains(resort) {
+                        favorites.remove(resort)
+                    } else {
+                        favorites.add(resort)
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .padding()
             }
         }
         .navigationTitle("\(resort.name), \(resort.country)")
+        .navigationBarTitleDisplayMode(.inline)
+        .alert(selectedFacility?.name ?? "More information", isPresented: $showingFacility, presenting: selectedFacility) { _ in
+        } message: { facility in
+            Text(facility.description)
+        }
     }
 }
 
 #Preview {
     ResortView(resort: .example)
+        .environment(Favorites())
 }
